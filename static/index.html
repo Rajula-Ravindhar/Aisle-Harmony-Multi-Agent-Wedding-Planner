@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aisle & Harmony | AI Wedding Planner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #d4af37; --bg-color: #faf9f7; --card-bg: #ffffff; --text-dark: #333333; --text-light: #777777; }
+        body { font-family: 'Lato', sans-serif; background-color: var(--bg-color); color: var(--text-dark); margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; }
+        header { text-align: center; padding: 2rem 1rem; width: 100%; background-color: var(--card-bg); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        h1 { font-family: 'Playfair Display', serif; font-size: 2.5rem; color: var(--primary); margin: 0; font-weight: 600; }
+        p.subtitle { font-style: italic; color: var(--text-light); margin-top: 0.5rem; }
+        .container { max-width: 800px; width: 90%; margin: 2rem auto; }
+        .input-card { background: var(--card-bg); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 2rem; border-top: 4px solid var(--primary); }
+        
+        /* CSS Grid for the 7 inputs */
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .full-width { grid-column: 1 / -1; }
+        
+        label { display: block; margin-bottom: 0.3rem; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; color: var(--text-dark); }
+        input, select { width: 100%; padding: 0.8rem; border: 1px solid #ddd; border-radius: 6px; font-family: 'Lato', sans-serif; font-size: 1rem; box-sizing: border-box; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); }
+        button { grid-column: 1 / -1; margin-top: 1rem; padding: 1rem; background-color: var(--primary); color: white; border: none; border-radius: 6px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: background 0.3s ease; font-family: 'Playfair Display', serif; }
+        button:hover { background-color: #b5952f; }
+        
+        /* Loaders and Results */
+        #loader { display: none; text-align: center; margin: 2rem 0; }
+        .spinner { border: 4px solid rgba(0,0,0,0.1); width: 40px; height: 40px; border-radius: 50%; border-left-color: var(--primary); animation: spin 1s linear infinite; margin: 0 auto 1rem auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #results { display: none; }
+        .result-section { background: var(--card-bg); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .result-section h2 { font-family: 'Playfair Display', serif; color: var(--primary); border-bottom: 1px solid #eee; padding-bottom: 0.5rem; margin-top: 0; }
+        ul { list-style-type: none; padding: 0; }
+        li { padding: 0.8rem 0; border-bottom: 1px solid #f0f0f0; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Aisle & Harmony</h1>
+        <p class="subtitle">Intelligent multi-agent wedding orchestration.</p>
+    </header>
+    <div class="container">
+        <div class="input-card">
+            <form id="weddingForm" class="grid-form">
+                <div>
+                    <label>Relation</label>
+                    <input type="text" id="relation" placeholder="e.g., Friend, Sister" required>
+                </div>
+                <div>
+                    <label>Guests</label>
+                    <input type="number" id="guests" placeholder="e.g., 150" required>
+                </div>
+                <div>
+                    <label>Source City</label>
+                    <input type="text" id="source" placeholder="e.g., HYD" required>
+                </div>
+                <div>
+                    <label>Destination City</label>
+                    <input type="text" id="destination" placeholder="e.g., Mumbai" required>
+                </div>
+                <div>
+                    <label>Start Date</label>
+                    <input type="date" id="start_date" required>
+                </div>
+                <div>
+                    <label>End Date</label>
+                    <input type="date" id="end_date" required>
+                </div>
+                <div class="full-width">
+                    <label>Music Genre</label>
+                    <input type="text" id="music_genre" placeholder="e.g., Jazz, Classical" required>
+                </div>
+                <button type="submit">Orchestrate My Wedding</button>
+            </form>
+        </div>
+
+        <div id="loader">
+            <div class="spinner"></div>
+            <p style="font-style: italic; color: var(--text-light);">Agents are orchestrating your plans...</p>
+        </div>
+
+        <div id="results">
+            <div class="result-section"><h2>The Venues</h2><ul id="venuesList"></ul></div>
+            <div class="result-section"><h2>Travel Arrangements</h2><ul id="flightsList"></ul></div>
+            <div class="result-section"><h2>The Playlist</h2><ul id="musicList"></ul></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('weddingForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const payload = {
+                relation: document.getElementById('relation').value,
+                source: document.getElementById('source').value,
+                destination: document.getElementById('destination').value,
+                start_date: document.getElementById('start_date').value,
+                end_date: document.getElementById('end_date').value,
+                guests: parseInt(document.getElementById('guests').value),
+                music_genre: document.getElementById('music_genre').value
+            };
+
+            const loader = document.getElementById('loader');
+            const resultsDiv = document.getElementById('results');
+            const btn = document.querySelector('button');
+
+            resultsDiv.style.display = 'none';
+            loader.style.display = 'block';
+            btn.disabled = true;
+            btn.textContent = "Planning...";
+
+            try {
+                const response = await fetch('/plan-wedding', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error("Agent synchronization failed.");
+                const data = await response.json();
+
+                populateList('venuesList', data.venues);
+                populateList('flightsList', data.flights);
+                populateList('musicList', data.music);
+
+                loader.style.display = 'none';
+                resultsDiv.style.display = 'block';
+            } catch (error) {
+                alert("Error: " + error.message);
+                loader.style.display = 'none';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Orchestrate My Wedding";
+            }
+        });
+
+        function populateList(elementId, items) {
+            const ul = document.getElementById(elementId);
+            ul.innerHTML = ''; 
+            if (!items || items.length === 0) {
+                ul.innerHTML = '<li><i>No details found.</i></li>';
+                return;
+            }
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                ul.appendChild(li);
+            });
+        }
+    </script>
+</body>
+</html>
